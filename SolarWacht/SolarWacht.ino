@@ -3,7 +3,6 @@
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
 
-// ── Pines del Circuito ──────────────────────────────────────
 const int pinPanel   = A0; 
 const int pinBateria = A1; 
 const int ledVerde   = 8; 
@@ -45,7 +44,6 @@ void vTareaLectura(void *pvParameters) {
   DatosSistema datosEnviados; 
 
   for (;;) {
-    // Tomamos 10 muestras y las promediamos para eliminar el ruido de los LEDs
     long sumPanel = 0;
     long sumBat = 0;
     
@@ -58,9 +56,7 @@ void vTareaLectura(void *pvParameters) {
     int avgPanel = sumPanel / 10;
     int avgBat = sumBat / 10;
 
-    // Mapeo limpio
-    datosEnviados.vPanel = map(avgPanel, 0, 1023, 0, 700) / 100.0;
-    // Ajuste: si tu mínimo real es 4V, mapeamos desde ahí
+    datosEnviados.vPanel = map(avgPanel, 0, 1023, 0, 700) / 100.0;hí
     datosEnviados.vBateria = map(avgBat, 820, 1023, 350, 450) / 100.0;
 
     xQueueSend(xColaDatos, &datosEnviados, portMAX_DELAY);
@@ -75,11 +71,6 @@ void vTareaGobernanzaLCD(void *pvParameters) {
   for (;;) {
     if (xQueueReceive(xColaDatos, &datosRecibidos, portMAX_DELAY) == pdTRUE) {
       const char* estadoTxt = ""; 
-
-      // Lógica actualizada:
-      // Si < 3.60V: Critico (Rojo encendido, Verde apagado)
-      // Si 3.60V a 4.20V: Optima (Ambos encendidos)
-      // Si > 4.20V: Llena (Verde encendido, Rojo apagado)
       
       if (datosRecibidos.vBateria < 3.60) {
         digitalWrite(ledVerde, LOW);
